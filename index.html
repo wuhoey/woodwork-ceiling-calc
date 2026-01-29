@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>木作天花板工程計算機</title>
+    <!-- 引入 Tailwind CSS 方便美化 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 FontAwesome 圖示 -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        /* 基礎樣式與變數 */
+        :root {
+            --bg-color: #1a202c;
+            --card-bg: #2d3748;
+            --text-main: #e2e8f0;
+            --text-muted: #a0aec0;
+            --accent-orange: #ed8936;
+            --accent-blue: #4299e1;
+            --accent-green: #48bb78;
+            --accent-purple: #9f7aea;
+            --border-color: #4a5568;
+            --line-green: #06C755; /* LINE 官方綠色 */
+        }
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            padding: 15px;
+            padding-bottom: 100px; /* 留空間給底部按鈕 */
+        }
+        /* 輸入框樣式 */
+        .input-group {
+            margin-bottom: 15px;
+        }
+        .input-group label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+        }
+        .input-field {
+            width: 100%;
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            color: white;
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 1.1rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .input-field:focus {
+            border-color: var(--accent-orange);
+        }
+        /* 卡片容器 */
+        .section-card {
+            background-color: var(--card-bg);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+            border: 1px solid var(--border-color);
+            position: relative;
+        }
+        /* 單位切換按鈕 */
+        .unit-toggle {
+            display: flex;
+            background: #4a5568;
+            border-radius: 15px;
+            padding: 2px;
+            cursor: pointer;
+        }
+        .unit-opt {
+            padding: 2px 10px;
+            font-size: 0.8rem;
+            border-radius: 13px;
+            transition: 0.3s;
+        }
+        .unit-opt.active {
+            background: var(--accent-orange);
+            color: white;
+            font-weight: bold;
+        }
+        /* 結果數值大字 */
+        .result-big {
+            font-size: 2.5rem;
+            font-weight: bold;
+            line-height: 1;
+        }
+        /* 裝飾線條 */
+        .border-left-orange { border-left: 4px solid var(--accent-orange); }
+        .border-left-blue { border-left: 4px solid var(--accent-blue); }
+        .border-left-green { border-left: 4px solid var(--accent-green); }
+
+        /* 一般計算機 Modal */
+        #calc-modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 50;
+            justify-content: center;
+            align-items: center;
+        }
+        .calc-pad {
+            background: #2d3748;
+            padding: 20px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 350px;
+        }
+        .calc-display {
+            background: #1a202c;
+            color: white;
+            text-align: right;
+            padding: 15px;
+            font-size: 2rem;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            overflow-x: auto;
+        }
+        .calc-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+        .calc-btn {
+            background: #4a5568;
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 1.25rem;
+            font-weight: bold;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            user-select: none;
+        }
+        .calc-btn:active { background: #718096; }
+        .calc-btn.op { background: #ed8936; }
+        .calc-btn.eq { background: #48bb78; grid-column: span 2; }
+        .calc-btn.clear { background: #e53e3e; }
+
+        /* 底部浮動按鈕 */
+        .fab-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 40;
+        }
+        .fab-btn {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: var(--accent-purple);
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.5rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+        .fab-btn:active { transform: scale(0.95); }
+
+        /* LINE CTA Button Animation */
+        .line-cta {
+            background-color: var(--line-green);
+            transition: all 0.3s ease;
+        }
+        .line-cta:active {
+            transform: scale(0.98);
+            background-color: #05b54b;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="max-w-md mx-auto relative">
+        <!-- 標題 -->
+        <div class="text-center mb-6">
+            <h1 class="text-2xl font-bold text-orange-400">
+                <i class="fas fa-hammer mr-2"></i>木作天花板工程
+            </h1>
+            <p class="text-gray-500 text-xs mt-1">
+                角材 / 矽酸鈣板 / 吊筋 / 預算 / 丈量
+            </p>
+        </div>
+
+        <!-- 0. 坪數換算小工具 (已更新多筆記錄) -->
+        <div class="section-card border-l-4 border-purple-500 mb-6">
+            <h2 class="text-lg font-bold mb-3 text-purple-400 flex justify-between cursor-pointer" onclick="toggleAreaHelper()">
+                <span><i class="fas fa-ruler mr-2"></i>丈量換算 (多空間)</span>
+                <i class="fas fa-chevron-down text-sm" id="area-helper-arrow"></i>
+            </h2>
+            <div id="area-helper-content" class="hidden">
+                <div class="grid grid-cols-2 gap-4 mb-2">
+                    <input type="number" id="area-len" placeholder="長 (cm)" class="input-field text-center">
+                    <input type="number" id="area-wid" placeholder="寬 (cm)" class="input-field text-center">
+                </div>
+                
+                <!-- 單筆計算結果與加入按鈕 -->
+                <div class="flex justify-between items-center bg-gray-700 p-2 rounded mb-3">
+                    <span class="text-gray-400 text-sm">單筆: <span id="area-result" class="text-white font-bold text-lg">0</span> 坪</span>
+                    <button onclick="addAreaRecord()" class="bg-blue-600 hover:bg-blue-500 text-white text-sm px-4 py-1.5 rounded font-bold shadow-lg">
+                        <i class="fas fa-plus mr-1"></i>加入清單
+                    </button>
+                </div>
+
+                <!-- 清單記錄區 -->
+                <div id="area-history-container" class="hidden">
+                    <div class="text-xs text-gray-500 mb-2 border-b border-gray-600 pb-1">已加入空間：</div>
+                    <ul id="area-list" class="space-y-2 max-h-48 overflow-y-auto mb-3 pr-1">
+                        <!-- JS 動態生成 -->
+                    </ul>
+                    
+                    <div class="border-t border-gray-600 pt-3 flex justify-between items-center bg-gray-800 p-2 rounded">
+                        <div>
+                            <div class="text-xs text-gray-400">總坪數</div>
+                            <div class="text-purple-300 font-bold text-xl"><span id="area-total-sum">0</span> 坪</div>
+                        </div>
+                        <button onclick="applyTotalPing()" class="bg-purple-600 hover:bg-purple-500 text-white text-sm px-4 py-2 rounded font-bold shadow-lg animate-pulse">
+                            帶入下方計算
+                            <i class="fas fa-arrow-down ml-1"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 1. 空間尺寸輸入 -->
+        <div class="section-card border-left-orange">
+            <h2 class="text-lg font-bold mb-4 text-orange-400">1. 空間尺寸</h2>
+            
+            <div class="grid grid-cols-2 gap-4">
+                <div class="input-group">
+                    <label>施作總坪數</label>
+                    <input type="number" id="input-ping" class="input-field font-bold text-orange-300" value="1" step="0.1" oninput="calculate()">
+                </div>
+
+                <div class="input-group">
+                    <label>
+                        結構高度
+                        <div class="unit-toggle" id="height-toggle">
+                            <div class="unit-opt" data-unit="chi" onclick="setHeightUnit('chi')">台尺</div>
+                            <div class="unit-opt active" data-unit="cm" onclick="setHeightUnit('cm')">公分</div>
+                        </div>
+                    </label>
+                    <input type="number" id="input-height" class="input-field" value="30" oninput="calculate()">
+                </div>
+            </div>
+            <div class="text-xs text-gray-500 text-right mt-1">*高度：木作面至原始樓板</div>
+        </div>
+
+        <!-- LINE 行銷對話框 (新增) -->
+        <a href="https://lin.ee/faGiFku" target="_blank" class="block mb-6 line-cta text-white p-4 rounded-lg shadow-lg flex items-center justify-between border border-[#05b54b] relative overflow-hidden group">
+            <div class="flex items-center z-10">
+                <div class="mr-3 bg-white text-[#06C755] rounded-full w-10 h-10 flex items-center justify-center shadow-sm">
+                    <i class="fab fa-line text-2xl"></i>
+                </div>
+                <div>
+                    <div class="font-bold text-lg leading-tight">加入好友領取</div>
+                    <div class="text-sm opacity-90">AI 工程輔助包！</div>
+                </div>
+            </div>
+            <div class="z-10 bg-white/20 rounded-full p-2">
+                <i class="fas fa-gift text-xl group-hover:scale-110 transition-transform"></i>
+            </div>
+            <!-- 背景裝飾 -->
+            <div class="absolute -right-4 -bottom-4 w-16 h-16 bg-white/10 rounded-full"></div>
+            <div class="absolute right-8 top-1 w-4 h-4 bg-white/10 rounded-full"></div>
+        </a>
+
+        <!-- 2. 材料規格 -->
+        <div class="section-card border-left-blue">
+            <h2 class="text-lg font-bold mb-4 text-blue-400">2. 材料規格</h2>
+
+            <div class="input-group">
+                <label>角材下料間隔</label>
+                <select id="select-grid" class="input-field" onchange="calculate()">
+                    <option value="30">30 cm (1尺) - 加強</option>
+                    <option value="36" selected>36 cm (1.2尺) - 標準</option>
+                    <option value="40">40 cm - 經濟</option>
+                    <option value="45">45 cm (1.5尺) - 簡易</option>
+                </select>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <div class="input-group">
+                    <label>角材長度</label>
+                    <select id="select-lumber" class="input-field" onchange="updateLumberPrice(); calculate()">
+                        <option value="8" selected>8 尺</option>
+                        <option value="10">10 尺</option>
+                        <option value="12">12 尺</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>板材尺寸</label>
+                    <select id="select-board" class="input-field" onchange="updateBoardPrice(); calculate()">
+                        <option value="3x6">3x6 (矽酸鈣)</option>
+                        <option value="4x6">4x6 (石膏板)</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. 計算結果 (數量) -->
+        <div class="grid grid-cols-2 gap-4 mb-4">
+            <!-- 角材結果 -->
+            <div class="section-card bg-gray-800" style="border-color: var(--accent-orange);">
+                <div class="text-gray-400 text-xs font-bold mb-2">角材需求 <span id="display-lumber-len">8</span>尺</div>
+                <div class="flex items-baseline">
+                    <span id="result-lumber" class="result-big text-orange-500 mr-1">0</span>
+                    <span class="text-sm">支</span>
+                </div>
+                <div class="text-xs text-gray-600 mt-2">含15%損耗</div>
+            </div>
+
+            <!-- 板材結果 -->
+            <div class="section-card bg-gray-800" style="border-color: var(--accent-blue);">
+                <div class="text-gray-400 text-xs font-bold mb-2">封板需求</div>
+                <div class="flex items-baseline">
+                    <span id="result-board" class="result-big text-blue-400 mr-1">0</span>
+                    <span class="text-sm">片</span>
+                </div>
+                <div class="text-xs text-gray-600 mt-2">含10%損耗</div>
+            </div>
+        </div>
+
+        <!-- 4. 簡易預算估價 -->
+        <div class="section-card border-left-green">
+            <h2 class="text-lg font-bold mb-4 text-green-400">
+                <i class="fas fa-coins mr-2"></i>3. 材料預算 ($)
+            </h2>
+            
+            <div class="grid grid-cols-2 gap-4 mb-4">
+                <div class="input-group">
+                    <label class="text-xs">角材單價 ($/支)</label>
+                    <input type="number" id="price-lumber" class="input-field text-right text-orange-300" value="45" oninput="calculate()">
+                </div>
+                <div class="input-group">
+                    <label class="text-xs">板材單價 ($/片)</label>
+                    <input type="number" id="price-board" class="input-field text-right text-blue-300" value="350" oninput="calculate()">
+                </div>
+            </div>
+
+            <div class="bg-gray-800 rounded p-3 space-y-2">
+                <div class="flex justify-between text-sm">
+                    <span class="text-gray-400">角材總價</span>
+                    <span class="text-white">$ <span id="total-price-lumber">0</span></span>
+                </div>
+                <div class="flex justify-between text-sm">
+                    <span class="text-gray-400">板材總價</span>
+                    <span class="text-white">$ <span id="total-price-board">0</span></span>
+                </div>
+                <div class="h-px bg-gray-600 my-2"></div>
+                <div class="flex justify-between items-center">
+                    <span class="text-green-400 font-bold">預估總額</span>
+                    <span class="text-2xl font-bold text-green-400">$ <span id="total-price-all">0</span></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 結構數據 -->
+        <div class="section-card bg-gray-700">
+            <h3 class="text-gray-300 font-bold mb-3 text-sm border-b border-gray-600 pb-2">
+                <i class="fas fa-list-ul mr-2"></i>參考數據
+            </h3>
+            
+            <div class="space-y-3 text-sm">
+                <div class="flex justify-between">
+                    <span class="text-gray-400">吊筋數量 (坪數x4)</span>
+                    <span class="text-white font-bold"><span id="result-hanger-count">0</span> 支</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-400">骨架總長 (未加損耗)</span>
+                    <span class="text-gray-300"><span id="result-grid-total">0</span> m</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 浮動按鈕：開啟簡易計算機 -->
+    <div class="fab-container">
+        <div class="fab-btn" onclick="openCalcModal()" title="開啟簡易計算機">
+            <i class="fas fa-calculator"></i>
+        </div>
+    </div>
+
+    <!-- 簡易計算機 Modal -->
+    <div id="calc-modal" onclick="if(event.target === this) closeCalcModal()">
+        <div class="calc-pad">
+            <div class="flex justify-between text-gray-400 mb-2 text-sm">
+                <span>簡易計算機</span>
+                <span onclick="closeCalcModal()" class="cursor-pointer"><i class="fas fa-times"></i></span>
+            </div>
+            <div class="calc-display" id="calc-screen">0</div>
+            <div class="calc-grid">
+                <div class="calc-btn clear" onclick="calcClear()">C</div>
+                <div class="calc-btn" onclick="calcAppend('/')">÷</div>
+                <div class="calc-btn" onclick="calcAppend('*')">×</div>
+                <div class="calc-btn" onclick="calcDelete()"><i class="fas fa-backspace text-sm"></i></div>
+                
+                <div class="calc-btn" onclick="calcAppend('7')">7</div>
+                <div class="calc-btn" onclick="calcAppend('8')">8</div>
+                <div class="calc-btn" onclick="calcAppend('9')">9</div>
+                <div class="calc-btn op" onclick="calcAppend('-')">-</div>
+                
+                <div class="calc-btn" onclick="calcAppend('4')">4</div>
+                <div class="calc-btn" onclick="calcAppend('5')">5</div>
+                <div class="calc-btn" onclick="calcAppend('6')">6</div>
+                <div class="calc-btn op" onclick="calcAppend('+')">+</div>
+                
+                <div class="calc-btn" onclick="calcAppend('1')">1</div>
+                <div class="calc-btn" onclick="calcAppend('2')">2</div>
+                <div class="calc-btn" onclick="calcAppend('3')">3</div>
+                <div class="calc-btn eq" onclick="calcEqual()">=</div>
+
+                <div class="calc-btn" onclick="calcAppend('0')">0</div>
+                <div class="calc-btn" onclick="calcAppend('.')">.</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript 邏輯 -->
+    <script>
+        // 變數初始化
+        let heightUnit = 'cm';
+        const CHI_TO_CM = 30.3; 
+        const PING_TO_SQM = 3.3057; 
+        let areaList = []; // 儲存多筆坪數記錄
+
+        // --- 簡易計算機邏輯 ---
+        let calcExpression = "";
+        function openCalcModal() { document.getElementById('calc-modal').style.display = 'flex'; }
+        function closeCalcModal() { document.getElementById('calc-modal').style.display = 'none'; }
+        function updateCalcScreen() { document.getElementById('calc-screen').innerText = calcExpression === "" ? "0" : calcExpression; }
+        function calcAppend(val) {
+            const lastChar = calcExpression.slice(-1);
+            if (['+', '-', '*', '/'].includes(lastChar) && ['+', '-', '*', '/'].includes(val)) {
+                calcExpression = calcExpression.slice(0, -1) + val;
+            } else {
+                calcExpression += val;
+            }
+            updateCalcScreen();
+        }
+        function calcClear() { calcExpression = ""; updateCalcScreen(); }
+        function calcDelete() { calcExpression = calcExpression.toString().slice(0, -1); updateCalcScreen(); }
+        function calcEqual() {
+            try {
+                const result = Function('"use strict";return (' + calcExpression + ')')();
+                calcExpression = result.toString();
+                updateCalcScreen();
+            } catch (e) {
+                calcExpression = "Error";
+                updateCalcScreen();
+                setTimeout(calcClear, 1000);
+            }
+        }
+
+        // --- 坪數小幫手 (多筆記錄功能) ---
+        function toggleAreaHelper() {
+            const content = document.getElementById('area-helper-content');
+            const arrow = document.getElementById('area-helper-arrow');
+            if (content.classList.contains('hidden')) {
+                content.classList.remove('hidden');
+                arrow.classList.remove('fa-chevron-down');
+                arrow.classList.add('fa-chevron-up');
+            } else {
+                content.classList.add('hidden');
+                arrow.classList.add('fa-chevron-down');
+                arrow.classList.remove('fa-chevron-up');
+            }
+        }
+
+        function calculatePingFromArea() {
+            const l = parseFloat(document.getElementById('area-len').value) || 0;
+            const w = parseFloat(document.getElementById('area-wid').value) || 0;
+            // cm * cm / 32400 = 坪
+            const p = (l * w) / 32400;
+            document.getElementById('area-result').innerText = p.toFixed(2);
+        }
+
+        // 綁定輸入事件
+        document.getElementById('area-len').addEventListener('input', calculatePingFromArea);
+        document.getElementById('area-wid').addEventListener('input', calculatePingFromArea);
+
+        // 新增記錄
+        function addAreaRecord() {
+            const l = parseFloat(document.getElementById('area-len').value) || 0;
+            const w = parseFloat(document.getElementById('area-wid').value) || 0;
+            
+            if (l === 0 || w === 0) return;
+
+            const p = (l * w) / 32400;
+            const record = {
+                id: Date.now(),
+                l: l,
+                w: w,
+                p: p
+            };
+            areaList.push(record);
+            
+            // 清空輸入，方便輸入下一筆
+            document.getElementById('area-len').value = '';
+            document.getElementById('area-wid').value = '';
+            document.getElementById('area-result').innerText = '0';
+            document.getElementById('area-len').focus();
+            
+            renderAreaList();
+        }
+
+        // 刪除記錄
+        function deleteAreaRecord(id) {
+            areaList = areaList.filter(item => item.id !== id);
+            renderAreaList();
+        }
+
+        // 渲染清單
+        function renderAreaList() {
+            const container = document.getElementById('area-history-container');
+            const listEl = document.getElementById('area-list');
+            const totalEl = document.getElementById('area-total-sum');
+            
+            if (areaList.length === 0) {
+                container.classList.add('hidden');
+                return;
+            }
+            
+            container.classList.remove('hidden');
+            listEl.innerHTML = '';
+            
+            let total = 0;
+            areaList.forEach((item, index) => {
+                total += item.p;
+                const li = document.createElement('li');
+                li.className = 'flex justify-between items-center bg-gray-700 p-2 rounded text-sm';
+                li.innerHTML = `
+                    <div class="flex items-center">
+                        <span class="bg-gray-600 text-xs px-2 py-0.5 rounded mr-2 text-gray-300">#${index + 1}</span>
+                        <span class="text-gray-300">${item.l} × ${item.w}</span>
+                    </div>
+                    <div class="flex items-center">
+                        <span class="text-white font-bold mr-3">${item.p.toFixed(2)} 坪</span>
+                        <button onclick="deleteAreaRecord(${item.id})" class="text-gray-400 hover:text-red-400 w-6 h-6 flex justify-center items-center">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                    </div>
+                `;
+                listEl.appendChild(li);
+            });
+            
+            totalEl.innerText = total.toFixed(2);
+        }
+
+        // 帶入總和
+        function applyTotalPing() {
+            const total = document.getElementById('area-total-sum').innerText;
+            if (parseFloat(total) > 0) {
+                document.getElementById('input-ping').value = total;
+                calculate(); // 觸發主計算
+                
+                // 視覺回饋：滾動到主輸入框
+                document.getElementById('input-ping').scrollIntoView({ behavior: 'smooth', block: 'center' });
+                // 可選：帶入後收起面板
+                // toggleAreaHelper();
+            }
+        }
+
+        // --- 主程式邏輯 ---
+        function setHeightUnit(unit) {
+            heightUnit = unit;
+            document.querySelectorAll('.unit-opt').forEach(el => {
+                if(el.dataset.unit === unit) el.classList.add('active');
+                else el.classList.remove('active');
+            });
+            calculate();
+        }
+
+        function updateLumberPrice() {
+            const lumberLen = parseInt(document.getElementById('select-lumber').value);
+            // 基準：8尺 $45
+            let price = 45;
+            if (lumberLen === 10) price = Math.round(45 * (10/8));
+            if (lumberLen === 12) price = Math.round(45 * (12/8));
+            
+            document.getElementById('price-lumber').value = price;
+        }
+
+        function updateBoardPrice() {
+            const boardType = document.getElementById('select-board').value;
+            // 基準：矽酸鈣 350, 石膏板 220
+            const price = boardType === '3x6' ? 350 : 220;
+            document.getElementById('price-board').value = price;
+        }
+
+        function calculate() {
+            const ping = parseFloat(document.getElementById('input-ping').value) || 0;
+            let heightVal = parseFloat(document.getElementById('input-height').value) || 0;
+            const gridSpacingCm = parseInt(document.getElementById('select-grid').value);
+            const lumberLenChi = parseInt(document.getElementById('select-lumber').value);
+            const boardType = document.getElementById('select-board').value;
+            
+            const priceLumberUnit = parseFloat(document.getElementById('price-lumber').value) || 0;
+            const priceBoardUnit = parseFloat(document.getElementById('price-board').value) || 0;
+
+            document.getElementById('display-lumber-len').innerText = lumberLenChi;
+
+            // 換算高度
+            let heightM = heightUnit === 'cm' ? heightVal / 100 : (heightVal * CHI_TO_CM) / 100;
+
+            const areaSqm = ping * PING_TO_SQM;
+            const perimeterM = Math.sqrt(areaSqm) * 4;
+
+            // 骨架
+            const spacingM = gridSpacingCm / 100;
+            const gridLinearMeters = (areaSqm / spacingM) * 2 + perimeterM;
+
+            // 吊筋 (一坪4支)
+            const hangerCount = Math.max(2, Math.ceil(ping * 4)); 
+            const hangerLinearMeters = hangerCount * heightM;
+
+            // 角材總支數
+            const totalLumberMeters = (gridLinearMeters + hangerLinearMeters) * 1.15;
+            const stickLengthM = (lumberLenChi * CHI_TO_CM) / 100;
+            const totalLumberSticks = Math.ceil(totalLumberMeters / stickLengthM);
+
+            // 封板
+            let boardAreaSqm = boardType === '3x6' ? 1.62 : 2.16;
+            const totalBoards = Math.ceil((areaSqm / boardAreaSqm) * 1.10);
+
+            // 總價
+            const totalLumberCost = totalLumberSticks * priceLumberUnit;
+            const totalBoardCost = totalBoards * priceBoardUnit;
+            const totalAll = totalLumberCost + totalBoardCost;
+
+            animateValue('result-lumber', totalLumberSticks);
+            animateValue('result-board', totalBoards);
+            document.getElementById('result-hanger-count').innerText = hangerCount;
+            document.getElementById('result-grid-total').innerText = Math.round(gridLinearMeters);
+
+            document.getElementById('total-price-lumber').innerText = totalLumberCost.toLocaleString();
+            document.getElementById('total-price-board').innerText = totalBoardCost.toLocaleString();
+            document.getElementById('total-price-all').innerText = totalAll.toLocaleString();
+        }
+
+        function animateValue(id, end) {
+            document.getElementById(id).innerText = end;
+        }
+
+        // 初始化
+        updateLumberPrice(); 
+        calculate();
+    </script>
+</body>
+</html>
